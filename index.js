@@ -11,6 +11,14 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
+app.get('/register', (req, res) => {
+    res.redirect('/');
+});
+
+app.get('/register.html', (req, res) => {
+    res.redirect('/');
+});
+
 // Serve static files from frontend directory
 app.use(express.static(path.join(__dirname, 'frontend')))
 
@@ -65,6 +73,16 @@ client.connect()
     })
     .then(() => {
         console.log('✅ users table ready');
+        return client.query(
+            `INSERT INTO users (id, username, password_hash, email, role)
+             VALUES (1, 'taha', 'hardcoded', 'taha@autowash.local', 'admin')
+             ON CONFLICT (id) DO UPDATE SET
+               username = EXCLUDED.username,
+               email = EXCLUDED.email,
+               role = EXCLUDED.role`
+        );
+    })
+    .then(() => {
         return client.query(`
              CREATE TABLE IF NOT EXISTS vehicles (
                 id SERIAL PRIMARY KEY,
@@ -123,7 +141,7 @@ userController.setClient(client); // Set client for user controller
 // API Routes
 
 // ✅ FIXED: Remove duplicate login route - only use userRoutes
-// User routes (public - no authentication required for register/login)
+// User routes (public - login only)
 app.use('/api/users', userRoutes);
 
 // Vehicle routes with authentication
@@ -145,11 +163,6 @@ app.post('/api/logout', requireAuth, (req, res) => {
 });
 
 // HTML Routes - Serve the main pages
-// Add this to your index.js in the HTML Routes section:
-app.get('/register', (req, res) => {
-    res.sendFile(path.join(__dirname, 'frontend', 'register.html'));
-});
-
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'frontend', 'login.html'));
 });
@@ -183,7 +196,6 @@ if (require.main === module) {
         console.log('📍 Local URL: http://localhost:' + PORT);
         console.log('📍 Dashboard: http://localhost:' + PORT + '/dashboard');
         console.log('📍 Health Check: http://localhost:' + PORT + '/api/health');
-        console.log('📍 User Register: http://localhost:' + PORT + '/api/users/register');
         console.log('📍 User Login: http://localhost:' + PORT + '/api/users/login');
         console.log('📍 Vehicle API: http://localhost:' + PORT + '/api/vehicles/wash');
     });
